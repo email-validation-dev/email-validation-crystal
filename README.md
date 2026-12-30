@@ -102,8 +102,18 @@ puts client.status.components.api
 require "email_validation"
 
 client = EmailValidation::Client.new(ENV["EV_API_KEY"])
-job = client.bulk.create(emails: ["accepted@sandbox.email-validation.org", "no_mailbox@sandbox.email-validation.org"])
-puts "#{job.id} #{job.status}"
+job = client.bulk.create(emails: ["accepted@sandbox.email-validation.org", "catch_all@sandbox.email-validation.org"])
+job = client.bulk.wait(job.id, on_progress: ->(j : EmailValidation::BulkJob) { puts "#{j.status} #{j.processed}"; nil })
+
+if job.status == "completed"
+  # all rows, to a file, resumed after an interruption: mail only the rows whose ev_action is "send"
+  bytes = client.bulk.download(job.id, Path.new("results.csv"))
+  puts "#{bytes} bytes in results.csv"
+else
+  # failed, cancelled or expired; or still ready: it could not start, e.g. insufficient_credits
+  # (buy credits, then client.bulk.start(job.id))
+  raise "job #{job.id}: #{job.status} (#{job.error_code || "-"})"
+end
 ```
 
 Each example creates one job: copy one of them, not several (every `create` is a new job, and a job that starts uses
