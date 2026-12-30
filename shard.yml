@@ -1,0 +1,14 @@
+name: email_validation
+version: 1.0.0
+
+description: The official Crystal client for the email-validation.org API
+
+authors:
+  - email-validation.org <support@email-validation.org>
+
+# The standard library only: no dependencies, no development dependencies, nothing run at install.
+crystal: ">= 1.22.0"
+
+homepage: https://email-validation.org/docs/sdks/crystal/
+repository: https://github.com/email-validation-dev/email-validation-crystal
+license: MIT
