@@ -90,7 +90,7 @@ module EmailValidation
     end
 
     # The error for a non-2xx answer: kind from the status, code and message from a known envelope. The block says
-    # whether a text quotes the key: such a message or request id is left out.
+    # whether a text quotes the key or an address: such a message or request id is left out.
     def self.from_response(status : Int32, headers : HTTP::Headers, body : Bytes, & : String -> Bool) : Error
       code = "unexpected_response"
       message = "Unexpected HTTP #{status} from the API."

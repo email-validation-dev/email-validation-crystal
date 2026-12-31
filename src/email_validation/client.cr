@@ -165,8 +165,8 @@ module EmailValidation
           end
           raise ex
         end
-        # a header that quotes the key is dropped: a request id goes into errors
-        resp.headers.to_a.each { |name, values| resp.headers.delete(name) if values.any? { |v| quotes_key?(v) } }
+        # a header that quotes the key or an address is dropped: a request id goes into errors
+        resp.headers.to_a.each { |name, values| resp.headers.delete(name) if values.any? { |v| quotes_request?(v) } }
         if (200..299).includes?(resp.status) && accept == CSV
           only_csv(resp)
         end
@@ -217,7 +217,7 @@ module EmailValidation
     # :nodoc:
     # The error of a non-2xx answer.
     def error_from(resp : TransportResponse, body : Bytes) : Error
-      Errors.from_response(resp.status, resp.headers, body) { |text| quotes_key?(text) }
+      Errors.from_response(resp.status, resp.headers, body) { |text| quotes_request?(text) }
     end
 
     # :nodoc: the answer's body, read piece by piece
@@ -225,19 +225,21 @@ module EmailValidation
       BoundedReader.new(resp, @timeout, ->own_cause(Exception))
     end
 
-    # *cause*, or nil when a text of its chain quotes the key (a transport of the caller's own may print its request).
+    # *cause*, or nil when a text of its chain quotes the key or an address (a transport of the caller's own may print
+    # its request).
     private def own_cause(cause : Exception) : Exception?
       e : Exception? = cause
       while e
-        return nil if quotes_key?(e.message || "")
+        return nil if quotes_request?(e.message || "")
         e = e.cause
       end
       cause
     end
 
-    # Whether a text holds 12 characters of the key in a row, or a shorter key as a whole: a proxy in front of the API
-    # can repeat the request, and with it the key.
-    private def quotes_key?(text : String) : Bool
+    # Whether a text holds 12 characters of the key in a row, a shorter key as a whole, or an address (an @, or the %40
+    # a URL has for it): a proxy in front of the API can repeat the request, and an error's text ends in logs.
+    private def quotes_request?(text : String) : Bool
+      return true if text.includes?('@') || text.includes?("%40")
       run = Math.min(12, @api_key.size)
       (0..@api_key.size - run).any? { |i| text.includes?(@api_key[i, run]) }
     end
